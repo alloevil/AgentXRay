@@ -135,3 +135,123 @@ test('concurrent writers can retry busy outcomes without losing records', async 
   }
   assert.equal((await run('list')).total, 8);
 });
+
+async function pair(t) {
+  const env = setup(t);
+  const { run, make, store } = env;
+  const p = make('orca');
+  const c = make('dsh', 1, true);
+  const first = await run('record', ...p);
+  const second = await run('record', ...c, '--parent', first.id);
+  const learn = ['learn', '--id', second.id, '--prior-input', p[1], '--input', c[1]];
+  function json(data) {
+    const file = path.join(path.dirname(store), 'annotation.json');
+    fs.writeFileSync(file, JSON.stringify(data));
+    return file;
+  }
+  const search = (request, ...opts) => run('search', '--request', json(request), ...opts);
+  return { ...env, first, second, learn, search, json };
+}
+
+test('graph preserves mixed results separately from the untrusted hypothesis', async (t) => {
+  const { run, learn, json, second } = await pair(t);
+  const args = [
+    ...learn,
+    '--card',
+    json({ author: 'agent', hypothesis: 'An unsupported theory', tags: ['check-scope'] }),
+  ];
+  assert.equal((await run(...args)).created, true);
+  assert.equal((await run(...args)).created, false);
+  const g = await run('graph', '--id', second.id);
+  assert.equal(g.nodes.find((n) => n.key === 'prior').pending, 1);
+  assert.equal(g.nodes.find((n) => n.key === 'prior.failureExample').call, 3);
+  assert.equal(g.nodes.find((n) => n.key === 'candidate').untrustedAnnotation.hypothesis, 'An unsupported theory');
+  assert.equal(g.edges.filter((e) => e.relation === 'started_after').length, 2);
+  assert.ok(g.edges.some((e) => e.relation === 'declared_parent'));
+  assert.doesNotMatch(JSON.stringify(g), /PRIVATE_OUTPUT|npm test|SECRET_TASK/);
+  assert.ok(Buffer.byteLength(JSON.stringify(g)) < 4096);
+  await assert.rejects(run(...learn), { code: 'LESSON_CONFLICT' });
+});
+test('automatic lesson facts require both unchanged snapshots and an eligible pair', async (t) => {
+  const { run, first, learn, search, make } = await pair(t);
+  await assert.rejects(run('learn', '--id', first.id), { code: 'INELIGIBLE_PAIR' });
+  await assert.rejects(run(...learn.slice(0, -1), make('dsh', 3, true)[1]), { code: 'SNAPSHOT_MISMATCH' });
+  assert.equal((await search({ tags: ['mixed-outcomes'] })).total, 0);
+  const facts = await run(...learn);
+  assert.deepEqual(facts.observed, ['pending-failure', 'mixed-outcomes']);
+  assert.equal((await search({ tags: ['mixed-outcomes'] })).total, 1);
+  assert.equal((await search({ tags: ['failed-check'] })).total, 0);
+});
+test('cross task retrieval is opt-in, restricts vector space and omits note text', async (t) => {
+  const { run, store, learn, json, second } = await pair(t);
+  const embed = (space, values) => ({ space, values });
+  await run(
+    ...learn,
+    '--card',
+    json({
+      author: 'example',
+      hypothesis: 'PRIVATE_NOTE',
+      tags: ['time-limit'],
+      embedding: embed('encoder-v1', [1, 0]),
+    })
+  );
+  const cross = (request, ...keys) =>
+    memory(['search', '--store', store, '--task', 'OTHER', '--request', json(request), ...keys], query);
+  const opts = ['--include', 'empty', '--include', 'SECRET_TASK'];
+  const req = { embedding: embed('encoder-v1', [0.8, 0.6]) };
+  assert.equal((await cross(req)).total, 0);
+  const found = await cross(req, ...opts);
+  assert.equal(found.items[0].scope, 2);
+  assert.equal(found.items[0].id, second.id);
+  assert.equal(found.items[0].cosine, 0.8);
+  assert.doesNotMatch(JSON.stringify(found), /PRIVATE_NOTE|SECRET_TASK/);
+  for (const vector of [embed('different', [1, 0]), embed('encoder-v1', [1, 0, 0]), embed('encoder-v1', [-1, 0])]) {
+    assert.equal((await cross({ embedding: vector }, ...opts)).total, 0);
+  }
+  await assert.rejects(cross({ ...req, include: ['SECRET_TASK'] }), { code: 'INVALID_LESSON' });
+  await assert.rejects(cross(req, '--include', 'OTHER'), { code: 'DUPLICATE_TASK' });
+});
+test('annotation validation rejects control fields, invalid vectors and tampering', async (t) => {
+  const { run, store, second, learn, json, search } = await pair(t);
+  for (const card of [
+    { state: 'success' },
+    { tags: ['failed-check'] },
+    { author: 'a', hypothesis: 'bad\nvalue' },
+    { embedding: { space: 'x', values: [0, 0] } },
+    { tags: ['a', 'a'] },
+  ]) {
+    await assert.rejects(run(...learn, '--card', json(card)), { code: 'INVALID_LESSON' });
+  }
+  await run(...learn);
+  const dest = path.join(store, `${second.id}.lesson.json`);
+  const lesson = JSON.parse(fs.readFileSync(dest));
+  lesson.card.tags = ['injected'];
+  fs.writeFileSync(dest, JSON.stringify(lesson));
+  await assert.rejects(search({ tags: ['injected'] }), { code: 'INVALID_LESSON' });
+});
+test('hybrid retrieval ranks matching concepts and vectors, returns at most three', async (t) => {
+  const { run, first, make, json, search } = await pair(t);
+  const tags = ['package-resolution'];
+  const vector = (values) => ({ space: 'demo-v1', values });
+  const ids = [];
+  for (const [index, x] of [
+    [2, 0.8],
+    [3, 1],
+    [4, 0.9],
+    [5, 0.7],
+  ]) {
+    const source = make('dsh', index, true);
+    const r = await run('record', ...source, '--parent', first.id);
+    ids.push(r.id);
+    const card = json({ tags, embedding: vector([x, Math.sqrt(1 - x * x)]) });
+    await run('learn', '--id', r.id, '--input', source[1], '--prior-input', make('orca')[1], '--card', card);
+  }
+  const report = await search({ tags, embedding: vector([1, 0]) });
+  assert.equal(report.total, 4);
+  assert.deepEqual(
+    report.items.map((r) => r.id),
+    [ids[1], ids[2], ids[0]]
+  );
+  assert.equal(report.items[0].score, 1);
+  assert.ok(Buffer.byteLength(JSON.stringify(report)) <= 4096);
+});

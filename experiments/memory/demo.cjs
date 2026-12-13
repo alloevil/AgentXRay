@@ -42,7 +42,39 @@ try {
     trace.items.map((x) => x.platform),
     ['dsh', 'orca']
   );
-  console.log(JSON.stringify({ synthetic: true, candidates, failures, trace, checks }, null, 2));
+  if (process.argv.includes('--lessons')) {
+    const card = path.join(dir, 'card.json');
+    fs.writeFileSync(
+      card,
+      JSON.stringify({
+        tags: ['verification-scope'],
+        author: 'demo-agent',
+        hypothesis: '两次检查的执行环境可能不同，需要核对工作区和检查范围。',
+      })
+    );
+    const learned = memory(
+      'learn',
+      '--id',
+      second.id,
+      '--input',
+      input,
+      '--prior-input',
+      fixture('orca'),
+      '--card',
+      card
+    );
+    const request = path.join(dir, 'request.json');
+    fs.writeFileSync(request, JSON.stringify({ tags: ['mixed-outcomes', 'verification-scope'] }));
+    const search = (...opts) =>
+      cli('memory', 'search', '--store', path.join(dir, 'db'), '--task', 'demo/task-2', '--request', request, ...opts);
+    const isolated = search();
+    assert.equal(isolated.total, 0);
+    const related = search('--include', 'demo/task-1');
+    assert.equal(related.items[0].id, second.id);
+    const graph = memory('graph', '--id', related.items[0].id);
+    assert.equal(graph.nodes.find((n) => n.key === 'prior.failureExample').call, 3);
+    console.log(JSON.stringify({ synthetic: true, learned, isolated, related, graph, checks }, null, 2));
+  } else console.log(JSON.stringify({ synthetic: true, candidates, failures, trace, checks }, null, 2));
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });
 }
