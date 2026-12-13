@@ -116,13 +116,13 @@ test('vector isolation, escaped report and read-only report without a database',
   const { pair, write, cmd } = setup(t);
   await assert.rejects(cmd('learn-report'), { code: 'DATABASE_NOT_FOUND' });
   const embedding = write('vector', { space: 'test', values: [0, 1] });
-  await cmd('capture', ...pair('abc', { ...context, problem: '<script>alert(1)</script>' }), '--embedding', embedding);
+  await cmd('capture', ...pair('abc', { ...context, problem: '<SCRIPT>alert(1)</SCRIPT>' }), '--embedding', embedding);
   const find = (file) => cmd('recall', '--task', 'new', '--query', 'unrelated', '--embedding', file);
   assert.equal((await find(embedding)).total, 1);
   assert.equal((await find(write('different', { space: 'other', values: [0, 1] }))).total, 0);
   const html = await cmd('learn-report', '--html');
-  assert.doesNotMatch(html, /<script>/);
-  assert.match(html, /&lt;script&gt;/);
+  assert.doesNotMatch(html, /<script\b/i);
+  assert.ok(html.includes('&lt;SCRIPT&gt;alert(1)&lt;/SCRIPT&gt;'));
 });
 test('stable watcher captures updates and no speculative review runs on incomplete evidence', async (t) => {
   const { cmd, log, pair } = setup(t);
