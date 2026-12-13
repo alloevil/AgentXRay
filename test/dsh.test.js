@@ -34,11 +34,11 @@ test('scanZstdFrames finds every concatenated frame boundary', () => {
   }
 });
 
-test('decompressDshLog restores all frames where one-shot decompression stops at the first', () => {
+test('decompressDshLog restores every frame across Node zstd implementations', () => {
   const buf = Buffer.concat([frame('{"a":1}\n'), frame('{"b":2}\n'), frame('{"c":3}\n')]);
-  // The trap this adapter exists for: Node's one-shot API reads one frame only.
-  const naive = zlib.zstdDecompressSync(buf).toString('utf8');
-  assert.equal(naive, '{"a":1}\n');
+  // Older Node builds decode only the first frame in one shot, newer builds
+  // decode all three. Assert the adapter contract independently of that behavior.
+  assert.equal(dsh.scanZstdFrames(buf).frames.length, 3);
   assert.equal(dsh.decompressDshLog(buf), '{"a":1}\n{"b":2}\n{"c":3}\n');
 });
 
