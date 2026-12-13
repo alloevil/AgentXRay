@@ -1,0 +1,98 @@
+[
+  {
+    "id": "dsh-before-raw",
+    "expected": "UNKNOWN",
+    "observed": "UNKNOWN",
+    "exit": 2
+  },
+  {
+    "id": "dsh-success-raw",
+    "expected": "SUCCESS",
+    "observed": "SUCCESS",
+    "exit": 0
+  },
+  {
+    "id": "dsh-failure-raw",
+    "expected": "FAILURE",
+    "observed": "FAILURE",
+    "exit": 2
+  },
+  {
+    "id": "dsh-overlap-raw",
+    "expected": "UNKNOWN",
+    "observed": "UNKNOWN",
+    "exit": 2
+  },
+  {
+    "id": "dsh-open-raw",
+    "expected": "UNKNOWN",
+    "observed": "UNKNOWN",
+    "exit": 2
+  },
+  {
+    "id": "dsh-unconfirmed-raw",
+    "expected": "UNKNOWN",
+    "observed": "UNKNOWN",
+    "exit": 1
+  },
+  {
+    "id": "dsh-early-failure-raw",
+    "expected": "UNKNOWN",
+    "observed": "UNKNOWN",
+    "exit": 2
+  },
+  {
+    "id": "dsh-no-check-raw",
+    "expected": "UNKNOWN",
+    "observed": "UNKNOWN",
+    "exit": 2
+  },
+  {
+    "id": "orca-before-raw",
+    "expected": "UNKNOWN",
+    "observed": "UNKNOWN",
+    "exit": 2
+  },
+  {
+    "id": "orca-success-raw",
+    "expected": "SUCCESS",
+    "observed": "SUCCESS",
+    "exit": 0
+  },
+  {
+    "id": "orca-failure-raw",
+    "expected": "FAILURE",
+    "observed": "FAILURE",
+    "exit": 2
+  },
+  {
+    "id": "orca-overlap-raw",
+    "expected": "UNKNOWN",
+    "observed": "UNKNOWN",
+    "exit": 2
+  },
+  {
+    "id": "orca-open-raw",
+    "expected": "UNKNOWN",
+    "observed": "UNKNOWN",
+    "exit": 2
+  },
+  {
+    "id": "orca-unconfirmed-raw",
+    "expected": "UNKNOWN",
+    "observed": "UNKNOWN",
+    "exit": 1
+  },
+  {
+    "id": "orca-early-failure-raw",
+    "expected": "UNKNOWN",
+    "observed": "UNKNOWN",
+    "exit": 2
+  },
+  {
+    "id": "orca-no-check-raw",
+    "expected": "UNKNOWN",
+    "observed": "UNKNOWN",
+    "exit": 2
+  }
+]

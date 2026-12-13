@@ -106,16 +106,16 @@
     },
     {
       "id": "test-count",
-      "claim": "358 tests pass on Node's built-in test runner, the count docs/ROADMAP.md records for `npm test`.",
-      "value": "358",
-      "metric": "passing node:test cases (# tests 358 / # pass 358 / # fail 0)",
-      "method": "npm test → node --test test/*.test.js, run in the claims job after npm ci, and the TAP summary is asserted. The roadmap sentence ('358 tests on Node's built-in runner (`npm test`, 2026-10-17)') is verified by the run, not read back from the prose.",
+      "claim": "425 tests pass on Node's built-in test runner, the count docs/ROADMAP.md records for `npm test`.",
+      "value": "425",
+      "metric": "passing node:test cases (# tests 425 / # pass 425 / # fail 0)",
+      "method": "npm test → node --test test/*.test.js, run in the claims job after npm ci, and the TAP summary is asserted. The roadmap sentence ('425 tests on Node's built-in runner (`npm test`, 2026-12-13)') is verified by the run, not read back from the prose.",
       "repro": "npm test 2>&1 | grep -E '^# (tests|pass|fail)'",
       "evidence": "docs/ROADMAP.md",
-      "as_of": "2026-10-17",
+      "as_of": "2026-12-13",
       "check": {
         "cmd": "npm test 2>&1 | grep -E '^# (tests|pass|fail)'",
-        "expect": { "contains": ["# tests 358", "# pass 358", "# fail 0"] },
+        "expect": { "contains": ["# tests 425", "# pass 425", "# fail 0"] },
         "timeout": 120
       }
     },
@@ -238,11 +238,11 @@
       "method": "Every require('…') in test/*.js is classified; a specifier that is neither node:* nor relative fails the receipt. express and the other runtime dependencies are reached through ../server.js, which is why the tests need no test-only dependency.",
       "repro": "node scripts/claims-receipts.mjs tests-node-only",
       "evidence": "test/helpers.js",
-      "as_of": "2026-09-13",
+      "as_of": "2026-12-13",
       "check": {
         "cmd": "node scripts/claims-receipts.mjs tests-node-only",
         "expect": {
-          "equals": "22 files in test/ · 17 distinct requires: 12 node builtins, 5 relative, 0 third-party"
+          "equals": "27 files in test/ · 26 distinct requires: 12 node builtins, 14 relative, 0 third-party"
         },
         "timeout": 60
       }
