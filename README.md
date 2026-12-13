@@ -4,6 +4,8 @@
 
 Read existing session logs locally. Connect tool calls, background exits and checks after edits to their original records, without instrumentation, model calls or mandatory human labeling.
 
+Experimental [agent handoff CLI](docs/agent-handoff.md) · Query local DSH, Orca Agent and Codex snapshots.
+
 <p align="center">
   <img src="assets/readme/hero.svg" width="100%" alt="AgentXRay execution evidence: a check passes, an edit follows, and the next check is unknown. Conceptual timeline, not a task-success verdict.">
 </p>

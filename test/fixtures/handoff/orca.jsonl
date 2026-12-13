@@ -1,0 +1,6 @@
+{"version":"1","run_id":"demo","seq":12,"timestamp_ms":12,"type":"tool.call.requested","payload":{"id":"call0","name":"write_file","action":"write","target":"note.txt","raw_arguments":"{\"path\": \"note.txt\", \"file_path\": \"note.txt\", \"content\": \"ok\"}"}}
+{"version":"1","run_id":"demo","seq":13,"timestamp_ms":13,"type":"tool.call.completed","payload":{"id":"call0","name":"write_file","status":"completed","output":"PRIVATE_OUTPUT","error":null,"exit_code":0,"truncated":false,"kind":"success","diff":"PRIVATE_OUTPUT"}}
+{"version":"1","run_id":"demo","seq":22,"timestamp_ms":22,"type":"tool.call.requested","payload":{"id":"call1","name":"bash","action":"shell","target":"npm test","raw_arguments":"{\"command\": \"npm test\", \"description\": \"Test\"}"}}
+{"version":"1","run_id":"demo","seq":23,"timestamp_ms":23,"type":"tool.call.completed","payload":{"id":"call1","name":"bash","status":"failed","output":null,"error":"PRIVATE_OUTPUT","exit_code":null,"truncated":false,"kind":"invalid_input"}}
+{"version":"1","run_id":"demo","seq":32,"timestamp_ms":32,"type":"verification.started","payload":{"command":"npm test"}}
+{"version":"1","run_id":"demo","seq":33,"timestamp_ms":33,"type":"verification.completed","payload":{"command":"npm test","success":true,"exit_code":0,"stdout":"PRIVATE_OUTPUT","stderr":"PRIVATE_OUTPUT"}}

@@ -1,0 +1,5 @@
+{"type":"session","version":4,"id":"demo","createdAt":1,"cwd":"/demo","isSeeded":false,"delegationDepth":0}
+{"type":"tool/call","seq":17,"data":{"turn":1,"step":1,"callId":"call0","name":"write","arguments":"{\"file_path\": \"note2.txt\", \"content\": \"hello\"}"}}
+{"type":"tool/result","seq":19,"data":{"turn":1,"step":1,"message":{"role":"tool","source":{"kind":"tool","callId":"call0"},"toolCallId":"call0","content":[{"type":"text","text":"PRIVATE_OUTPUT"}],"isError":false,"id":"message-call0"}},"sourceEventSeqs":[17],"surfaceOp":"append"}
+{"type":"tool/call","seq":24,"data":{"turn":1,"step":2,"callId":"call1","name":"bash","arguments":"{\"command\": \"npm test\", \"description\": \"Test\"}"}}
+{"type":"tool/result","seq":27,"data":{"turn":1,"step":2,"message":{"role":"tool","source":{"kind":"tool","callId":"call1"},"toolCallId":"call1","content":[{"type":"text","text":"PRIVATE_OUTPUT"}],"isError":false,"id":"message-call1"}},"sourceEventSeqs":[24],"surfaceOp":"append"}

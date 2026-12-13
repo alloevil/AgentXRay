@@ -4,6 +4,8 @@
 
 直接读取本机已有会话日志，把工具调用、后台退出和修改后的检查关联到原始记录。无需埋点、调用模型或人工标注。
 
+[Agent 交接查询预览](docs/agent-handoff.md) · 按需查询本地 DSH、Orca Agent 和 Codex 快照。
+
 <p align="center">
   <img src="assets/readme/hero.svg" width="100%" alt="AgentXRay 执行证据：检查通过后又发生修改，下一次检查仍未知。概念时间线，不是任务通过的判定。">
 </p>
