@@ -28,6 +28,175 @@
           "additionalProperties": false
         }
       ]
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "platform": {
+          "enum": [
+            "dsh",
+            "orca",
+            "codex"
+          ]
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "platform",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "complete": {
+          "type": "boolean"
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unclassifiedShellCalls": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "complete",
+        "issues",
+        "unclassifiedShellCalls"
+      ],
+      "additionalProperties": false
+    },
+    "engine": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "rulesSha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "rulesSha256"
+      ],
+      "additionalProperties": false
+    },
+    "latestCheck": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "success",
+            "failure",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "edit": {
+          "$ref": "#/$defs/ref"
+        },
+        "check": {
+          "$ref": "#/$defs/ref"
+        },
+        "priorSuccess": {
+          "$ref": "#/$defs/ref"
+        },
+        "overlap": {
+          "$ref": "#/$defs/ref"
+        },
+        "scope": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "state",
+        "reason",
+        "edit",
+        "check",
+        "priorSuccess",
+        "overlap",
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "failures": {
+      "type": "object",
+      "properties": {
+        "observed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "matchedLaterSuccess": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pending": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "groups": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "repeatedGroups": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "examples": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "first": {
+                "$ref": "#/$defs/ref"
+              },
+              "last": {
+                "$ref": "#/$defs/ref"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "count",
+              "first",
+              "last",
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 3
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "observed",
+        "matchedLaterSuccess",
+        "pending",
+        "groups",
+        "repeatedGroups",
+        "examples",
+        "truncated"
+      ],
+      "additionalProperties": false
     }
   },
   "oneOf": [
@@ -47,66 +216,13 @@
           ]
         },
         "source": {
-          "type": "object",
-          "properties": {
-            "platform": {
-              "enum": [
-                "dsh",
-                "orca",
-                "codex"
-              ]
-            },
-            "sha256": {
-              "pattern": "^[0-9a-f]{64}$",
-              "type": "string"
-            }
-          },
-          "required": [
-            "platform",
-            "sha256"
-          ],
-          "additionalProperties": false
+          "$ref": "#/$defs/source"
         },
         "engine": {
-          "type": "object",
-          "properties": {
-            "version": {
-              "type": "string"
-            },
-            "rulesSha256": {
-              "pattern": "^[0-9a-f]{64}$",
-              "type": "string"
-            }
-          },
-          "required": [
-            "version",
-            "rulesSha256"
-          ],
-          "additionalProperties": false
+          "$ref": "#/$defs/engine"
         },
         "coverage": {
-          "type": "object",
-          "properties": {
-            "complete": {
-              "type": "boolean"
-            },
-            "issues": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "unclassifiedShellCalls": {
-              "type": "integer",
-              "minimum": 0
-            }
-          },
-          "required": [
-            "complete",
-            "issues",
-            "unclassifiedShellCalls"
-          ],
-          "additionalProperties": false
+          "$ref": "#/$defs/coverage"
         },
         "answer": {
           "type": "object",
@@ -284,6 +400,18 @@
         },
         "rawContent": {
           "const": false
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "handoffOptions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -292,7 +420,9 @@
         "platforms",
         "questions",
         "maxResponseBytes",
-        "rawContent"
+        "rawContent",
+        "commands",
+        "handoffOptions"
       ],
       "additionalProperties": false
     },
@@ -322,6 +452,144 @@
         "kind",
         "schemaVersion",
         "error"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "handoff",
+            "verified-handoff"
+          ]
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "engine": {
+          "$ref": "#/$defs/engine"
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage"
+        },
+        "latestCheck": {
+          "$ref": "#/$defs/latestCheck"
+        },
+        "failures": {
+          "$ref": "#/$defs/failures"
+        },
+        "review": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "source",
+        "engine",
+        "coverage",
+        "latestCheck",
+        "failures",
+        "review",
+        "limits"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "handoff-brief"
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "coverage": {
+          "type": "object",
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "complete"
+          ],
+          "additionalProperties": false
+        },
+        "latestCheck": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "success",
+                "failure",
+                "unknown"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "edit": {
+              "$ref": "#/$defs/ref"
+            },
+            "check": {
+              "$ref": "#/$defs/ref"
+            }
+          },
+          "required": [
+            "state",
+            "reason",
+            "edit",
+            "check"
+          ],
+          "additionalProperties": false
+        },
+        "failures": {
+          "type": "object",
+          "properties": {
+            "pending": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "repeatedGroups": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "pending",
+            "repeatedGroups"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "source",
+        "verified",
+        "coverage",
+        "latestCheck",
+        "failures"
       ],
       "additionalProperties": false
     }
