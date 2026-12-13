@@ -149,3 +149,133 @@ test('guide is opt-in and scriptable', () => {
   assert.match(r.stdout, /--require-observed-success/);
   assert.equal(cli('guide', '--format', 'other').status, 1);
 });
+
+function runReport(status, ...args) {
+  const result = cli(...args, '--json');
+  assert.equal(result.status, status, result.stdout + result.stderr);
+  assert.ok(Buffer.byteLength(result.stdout) <= 4096);
+  assert.doesNotMatch(result.stdout, /PRIVATE_OUTPUT|SECRET|note.txt|npm test|call0/);
+  return JSON.parse(result.stdout);
+}
+for (const [from, to] of [
+  ['dsh', 'orca'],
+  ['orca', 'dsh'],
+]) {
+  test(`relay ${from} to ${to} preserves each stage and blocks unresolved results`, (t) => {
+    const [, receipt] = paths(t);
+    fs.writeFileSync(receipt, JSON.stringify(read(from, fixture(from)).data));
+    const args = ['relay', '--platform', from, '--input', fixture(from), '--verify', receipt, '--to', to];
+    assert.equal(runReport(2, ...args).stages.length, 1);
+    const hash = read(to, fixture(to)).data.source.sha256;
+    const report = runReport(2, ...args, '--next-input', fixture(to), '--next-sha256', hash);
+    assert.deepEqual(
+      report.stages.map((s) => s.source.platform),
+      [from, to]
+    );
+    assert.deepEqual(
+      report.stages.map((s) => s.verified),
+      [true, false]
+    );
+    assert.equal(report.next, 'inspect_evidence');
+    assert.ok(
+      report.blockers.some((b) => b.stage === [from, to].indexOf('orca') && b.reason === 'review_pending_failures')
+    );
+    assert.ok(
+      report.blockers.some((b) => b.stage === [from, to].indexOf('dsh') && b.reason === 'insufficient_outcome')
+    );
+    assert.equal(
+      runReport(1, ...args, '--next-input', fixture(to), '--next-sha256', '0'.repeat(64)).error.code,
+      'SNAPSHOT_MISMATCH'
+    );
+  });
+}
+test('relay requires a full matching sender receipt and paired target parameters', (t) => {
+  const [src, receipt] = paths(t);
+  fs.copyFileSync(fixture('orca'), src);
+  const args = ['relay', '--platform', 'orca', '--input', src, '--to', 'dsh'];
+  assert.equal(runReport(1, ...args).error.code, 'INVALID_ARGUMENTS');
+  args.push('--verify', receipt);
+  assert.equal(runReport(1, ...args, '--next-input', fixture('dsh')).error.code, 'INVALID_ARGUMENTS');
+  const report = read('orca', src).data;
+  report.failures.pending = 0;
+  fs.writeFileSync(receipt, JSON.stringify(report));
+  assert.equal(runReport(1, ...args).error.code, 'RECEIPT_MISMATCH');
+  fs.appendFileSync(src, '\n');
+  assert.equal(runReport(1, ...args).error.code, 'SNAPSHOT_MISMATCH');
+});
+test('independent clean snapshots still require scope comparison', (t) => {
+  const [src, receipt] = paths(t);
+  const [edit, done, , , start, end] = rows('orca');
+  fs.writeFileSync(src, encode([edit, done, start, end]));
+  fs.writeFileSync(receipt, JSON.stringify(read('orca', src).data));
+  const [dst] = paths(t);
+  const dsh = rows('dsh');
+  dsh.at(-1).data.meta = { exitCode: 0 };
+  fs.writeFileSync(dst, encode(dsh));
+  const args = ['relay', '--platform', 'orca', '--input', src, '--verify', receipt, '--to', 'dsh'];
+  assert.equal(runReport(0, ...args).next, 'confirm_workspace');
+  const compare = () =>
+    runReport(0, ...args, '--next-input', dst, '--next-sha256', read('dsh', dst).data.source.sha256);
+  assert.equal(compare().next, 'compare_check_scope');
+  fs.writeFileSync(dst, encode(dsh.slice(0, 2)));
+  const incomplete = runReport(1, ...args, '--next-input', dst, '--next-sha256', read('dsh', dst).data.source.sha256);
+  assert.equal(incomplete.next, 'repair_coverage');
+});
+test('hash-pinned evidence pagination retains line numbers and refuses stale cursors', (t) => {
+  const [src] = paths(t);
+  const [edit, done, , , start, end] = rows('orca');
+  fs.writeFileSync(src, encode([edit, done, ...Array(18).fill([start, end]).flat()]));
+  const args = ['timeline', '--platform', 'orca', '--input', src];
+  assert.equal(runReport(1, ...args).error.code, 'INVALID_REFERENCE');
+  args.push('--sha256', read('orca', src).data.source.sha256);
+  const first = runReport(0, ...args);
+  assert.equal(first.items.length, 16);
+  assert.equal(first.nextAfter, 31);
+  assert.equal(runReport(1, ...args, '--after', '2').error.code, 'INVALID_REFERENCE');
+  const second = runReport(0, ...args, '--after', String(first.nextAfter));
+  assert.equal(second.nextAfter, null);
+  const all = first.items.concat(second.items);
+  assert.equal(all.length, 19);
+  assert.deepEqual(
+    all.map((i) => i.call),
+    Array.from({ length: 19 }, (_, i) => 2 * i + 1)
+  );
+  fs.appendFileSync(src, '\n');
+  assert.equal(runReport(1, ...args, '--after', '31').error.code, 'SNAPSHOT_MISMATCH');
+});
+
+test('128 synthetic DSH and Orca transfers retain both outcomes and block ambiguous checks', async (t) => {
+  const { verifyReceipt } = require('../lib/transfer');
+  const { relay } = require('../lib/relay');
+  const [, file] = paths(t);
+  const data = spawnSync(process.execPath, [path.join(__dirname, '../experiments/handoff-local/cases.cjs')], {
+    encoding: 'utf8',
+  });
+  const cases = JSON.parse(data.stdout)
+    .filter((c) => c.id.endsWith('-raw'))
+    .map((c) => {
+      const platform = c.id.split('-')[0];
+      const raw = c.prompt.slice(c.prompt.indexOf('\n') + 1);
+      return { platform, expected: c.expected.toLowerCase(), report: query(Buffer.from(raw), { platform }, true) };
+    });
+  let pairs = 0,
+    clear = 0;
+  for (const a of cases) {
+    fs.writeFileSync(file, JSON.stringify(a.report));
+    const verified = await verifyReceipt(file, a.report);
+    for (const b of cases) {
+      if (a.platform === b.platform) continue;
+      const r = relay(verified, b.platform, b.report);
+      assert.deepEqual(
+        r.stages.map((s) => s.latestCheck.state),
+        [a.expected, b.expected]
+      );
+      assert.equal(!r.blockers.length, a.expected === 'success' && b.expected === 'success');
+      assert.ok(Buffer.byteLength(JSON.stringify(r)) + 1 <= 4096);
+      pairs++;
+      if (!r.blockers.length) clear++;
+    }
+  }
+  assert.equal(pairs, 128);
+  assert.equal(clear, 2);
+});
