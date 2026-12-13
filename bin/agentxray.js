@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // CLI entry: parse --port/--host, export them, then boot the server.
 const argv = process.argv.slice(2);
-if (['query', 'capabilities', 'handoff', 'guide', 'timeline', 'relay'].includes(argv[0])) {
+if (['query', 'capabilities', 'handoff', 'guide', 'timeline', 'relay', 'memory'].includes(argv[0])) {
   void require('../lib/handoff').main(argv);
 } else if (['inspect', 'evidence'].includes(argv[0])) {
   void require('./inspect').main(argv.slice(1), argv[0]);
