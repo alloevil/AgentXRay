@@ -50,7 +50,7 @@
   "bugs": {
     "url": "https://github.com/alloevil/AgentXRay/issues"
   },
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "dependencies": {
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.1"
