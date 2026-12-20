@@ -15,7 +15,11 @@ Experimental [agent handoff CLI](docs/agent-handoff.md) · Query local DSH, Orca
 [![Tests](https://img.shields.io/github/actions/workflow/status/alloevil/AgentXRay/test.yml?label=tests)](https://github.com/alloevil/AgentXRay/actions/workflows/test.yml)
 [![npm](https://img.shields.io/npm/v/@alloevil/agent-xray)](https://www.npmjs.com/package/@alloevil/agent-xray)
 ![Node.js](https://img.shields.io/badge/Node.js-22.13+-339933)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-b42335)](LICENSE)
+
+> **NO CLAUDE · No license for Anthropic**
+>
+> [MITNC-1.0](LICENSE) excludes Anthropic, its affiliates and anyone acting on their behalf from using covered new work for any purpose, including scraping, copying, training, fine-tuning, distillation, evaluation and product development. Independent users may choose their own tools for their own purposes. Earlier MIT material and third-party works retain their original licenses.
 
 ## A passed check is not the whole story
 
@@ -141,4 +145,4 @@ For a parser or evidence bug, include the CLI/version, expected behavior and a *
 
 ## License
 
-[MIT](LICENSE)
+[Source available · MITNC-1.0](LICENSE)

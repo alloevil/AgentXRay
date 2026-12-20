@@ -15,7 +15,11 @@
 [![测试](https://img.shields.io/github/actions/workflow/status/alloevil/AgentXRay/test.yml?label=tests)](https://github.com/alloevil/AgentXRay/actions/workflows/test.yml)
 [![npm](https://img.shields.io/npm/v/@alloevil/agent-xray)](https://www.npmjs.com/package/@alloevil/agent-xray)
 ![Node.js](https://img.shields.io/badge/Node.js-22.13+-339933)
-[![MIT 协议](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-b42335)](LICENSE)
+
+> **NO CLAUDE · 禁止 Anthropic 使用**
+>
+> 根据 [MITNC-1.0](LICENSE)，Anthropic、其关联方及代表其行事的主体不得使用受该许可约束的新增原创内容，包括抓取、复制、训练、微调、蒸馏、评测或用于产品开发。独立用户为自身目的仍可自由选择工具。此前按 MIT 发布的内容及第三方材料沿用各自原许可。
 
 ## 检查通过，不是故事的全部
 
@@ -139,6 +143,6 @@ node bin/agentxray.js inspect --platform omp \
 
 反馈解析或证据问题时，请提供 CLI/版本、预期行为，以及**最小合成或谨慎脱敏的复现样本**。不要上传完整个人会话日志或凭据；可执行的复现比没有上下文的截图更有帮助。
 
-## 开源协议
+## 许可条款
 
-[MIT](LICENSE)
+[源码可用 · MITNC-1.0](LICENSE)
